@@ -1,14 +1,14 @@
 # forecast_rpg
 
+# To Do
+1. 1st use of Scott's HTTP API
+
+
 # README
 
 This a sample rails application. It displays the weather based on user entry of address. 
 
-* Ruby version
-3.4.3
 
-* Rails version
-8.0.4
 
 The user enters a full address and the current conditions are displayed
 ![UI invokes Forecast API](/public/forecast-UI-API-called.png)
