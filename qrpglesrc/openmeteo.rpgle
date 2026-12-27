@@ -1,9 +1,6 @@
 **FREE
 //  This is a JSON-based web service consumer for the web
-//  service provided by the CUST001R example.
-//                              Scott Klement, Sept 11, 2018
 //
-//  - Uses a green-screen display
 //  - Uses DATA-INTO to read JSON
 //  - Uses DATA-GEN to create JSON
 //  - Uses HTTPAPI to consume the service
@@ -12,13 +9,9 @@
 //   - install HTTPAPI (current version preferred)
 //   - install YAJL
 //   - make sure both HTTPAPI and YAJL are found in your *LIBL
-//   - Update BASEURL constant with the correct URL for
-//       your environment.
 //
 //  To Compile:
-//  *> CRTDSPF FILE(CUST002D) SRCFILE(QDDSSRC)
-//  *> CRTBNDRPG CUST002R SRCFILE(QRPGLESRC) DBGVIEW(*LIST)
-//
+//  *> CRTBNDRPG openmeteo SRCFILE(QRPGLESRC) DBGVIEW(*LIST)
 
 ctl-opt dftactgrp(*no) actgrp(*new)
         bnddir('LIBHTTP/HTTPAPI')
@@ -64,14 +57,16 @@ http_setCCSIDs(1208: JOB_CCSID);
 
 // make the GET here
 // and return
-loadWeather();
+search();
+weather();
+
 
 
 // -------------------------------------------------------------------
-//   loadWeather(): 
+//   search(): 
 //  Returnss *ON if successful, *OFF if an error occured
 // -------------------------------------------------------------------
-dcl-proc loadWeather;
+dcl-proc search;
    dcl-pi *n ind;
    end-pi;
 
@@ -79,10 +74,6 @@ dcl-proc loadWeather;
    dcl-s err int(10);
    dcl-s errMsg varchar(500);
 
-   dcl-s requestUrl varchar(200);
-
-   requestUrl = BASEURL + '/search?name=23192&count=10&language=en&format=json&countryCode=US';
-   
    monitor;
       jsonData = http_string( 'GET': BASEURL + 
                '/search?name=23192&count=10&language=en&format=json&countryCode=US');
@@ -98,5 +89,88 @@ dcl-proc loadWeather;
       %parser('YAJLINTO');
 
    return *on;
+end-proc;
 
+dcl-proc weather;
+   dcl-pi *n ;
+   end-pi;
+// https://api.open-meteo.com/v1/forecast?latitude=40.7128&longitude=-74.0060&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&current=temperature_2m,weather_code,relative_humidity_2m&hourly=temperature_2m,weather_code,precipitation_probability&timezone=auto&forecast_days=1
+
+// TODO pass lat/long
+//           constant for days
+//           constands for the _2m stuff
+
+   dcl-ds weatherResponse qualified;
+      latitude              packed(9:6);
+      longitude             packed(10:6);
+      generationtime_ms     float(8);
+      utc_offset_seconds    int(10);
+      timezone              varchar(50);
+      timezone_abbreviation varchar(10);
+      elevation             packed(7:1);
+
+      dcl-ds current_units;
+         time               varchar(20);
+         interval           varchar(20);
+         temperature_2m     varchar(10);
+         weather_code       varchar(20);
+         relative_humidity_2m varchar(10);
+      end-ds;
+
+      dcl-ds current;
+         time               varchar(20);
+         interval           int(10);
+         temperature_2m     packed(5:1);
+         weather_code       int(10);
+         relative_humidity_2m int(10);
+      end-ds;
+
+      dcl-ds hourly_units;
+         time                     varchar(20);
+         temperature_2m           varchar(10);
+         weather_code             varchar(20);
+         precipitation_probability varchar(10);
+      end-ds;
+
+     dcl-ds hourly;
+         num_time                     int(10);
+         time                         varchar(20) dim(24);
+         num_temperature_2m           int(10);
+         temperature_2m               packed(5:1) dim(24);
+         num_weather_code             int(10);
+        weather_code                 int(10) dim(24);
+         num_precipitation_probability int(10);
+         precipitation_probability   int(10) dim(24);
+      end-ds;
+   end-ds;
+
+   dcl-s jsonData varchar(2500);
+   dcl-s err int(10);
+   dcl-s errMsg varchar(500);
+
+   monitor;
+      jsonData = http_string( 'GET': 'http://api.open-meteo.com/v1/forecast' + 
+         '?latitude=40.7128' + 
+         '&longitude=-74.0060' +
+         '&temperature_unit=fahrenheit' + 
+         '&wind_speed_unit=mph' + 
+         '&precipitation_unit=inch&' +
+         '&current=temperature_2m,weather_code,relative_humidity_2m' + 
+         '&hourly=temperature_2m,weather_code,precipitation_probability' +
+         '&timezone=auto'+ 
+         '&forecast_days=1');
+
+      errMsg = *blanks;
+      err = 0;
+   on-error;
+      errMsg = http_error(err);
+   endmon;
+
+   data-into weatherResponse
+      %data(jsonData : 'case=convert countprefix=num_')
+      %parser('YAJLINTO');
+
+   dsply weatherResponse.current.temperature_2m;
+   
+   errMsg = *blanks; // added as a no op for debugging
 end-proc;
