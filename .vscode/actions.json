@@ -18,6 +18,15 @@
     ]
   },
   {
+    "name": "Stage Display File Source",
+    "command": "CPYFRMSTMF FROMSTMF('&RELATIVEPATH') TOMBR('/QSYS.LIB/&CURLIB.LIB/QDDSSRC.FILE/&NAME.MBR') MBROPT(*REPLACE)",
+    "deployFirst": true,
+    "environment": "ile",
+    "extensions": [
+      "DSPF"
+    ]
+  },
+  {
     "name": "Create Display File",
     "command": "CRTDSPF FILE(&CURLIB/&NAME) SRCFILE(&CURLIB/QDDSSRC) SRCMBR(&NAME) OPTION(*EVENTF)",
     "deployFirst": true,

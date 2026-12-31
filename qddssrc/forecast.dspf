@@ -1,7 +1,6 @@
      A                                      DSPSIZ(24 80 *DS3)
      A                                      INDARA
      A                                      CA03(03 'Exit')
-     A                                      CF09(09 'Search')
      A          R SFL01                     SFL
      A            HOUR          10S 0O  9  3
      A            TEMP           5S 1O  9 14
@@ -17,12 +16,15 @@
      A                                  1  3'Weather' 
      A                                      DSPATR(HI)
      A                                      COLOR(BLU)
-     A*            HEADDATE      10A  O  7  3DSPATR(UL)
-     A*                                      COLOR(BLU)
-     A*            HEADTIME      10A  O  7 14DSPATR(UL)
-     A*                                      COLOR(BLU)
-     A*            HEADUSER      10A  O  7 25DSPATR(UL)
-     A*                                      COLOR(BLU)
+     A                                  3  3'Address:'
+     A            ADDRESS       50A  B  3 12
+     A            STATUS        60A  O  5  3
+     A                                  7  3'Hour'
+     A                                      COLOR(BLU)
+     A                                  7 14'Temp'
+     A                                      COLOR(BLU)
+     A                                  7 25'Humidity'
+     A                                      COLOR(BLU)
      A          R CMD01
      A            MOUSECLICK     2Y 0B 23  3PSHBTNFLD
      A                                      PSHBTNCHC(1 '>Enter')
