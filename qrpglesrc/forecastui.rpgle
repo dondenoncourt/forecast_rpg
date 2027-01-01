@@ -8,11 +8,21 @@ ctl-opt dftactgrp(*no) actgrp(*new)
 
 dcl-s sflRrn packed(4:0) inz(0);
 
-dcl-f FORECAST workstn indds(indicatorDs) sfile(SFL01: sflRrn);
+dcl-f FORECAST workstn indds(DspfInds) sfile(SFL01: sflRrn);
 
-dcl-ds indicatorDs;
-   indicators ind dim(99) pos(1);
+//dcl-ds indicatorDs;
+  // indicators ind dim(99) pos(1);
+//end-ds;
+
+dcl-ds DspfInds len(99);
+  Exit       ind pos(3);
+  Cancel     ind pos(12);
+  SflDspCtl  ind pos(32);
+  SflDsp     ind pos(31);
+  SflClr     ind pos(30);
+  SflEnd     ind pos(33);
 end-ds;
+
 
 dcl-c JOB_CCSID 0;
 
@@ -50,10 +60,10 @@ clearSubfile();
 statusText = 'Enter a city or postal code, then press Enter.';
 
 dou *off;
-   indicators(3) = *off;
+   Exit = *off;
    displayScreen();
 
-   if indicators(3) = *on;
+   if Exit = *on;
       leave;
    endif;
 
@@ -82,24 +92,22 @@ return;
 
 dcl-proc clearSubfile;
    sflRrn = 0;
-   indicators(30) = *on;
-   indicators(31) = *off;
-   indicators(32) = *on;
+   SflClr = *on;
+   SflDsp = *off;
+   SflDspCtl = *on;
    write CTL01;
-   indicators(30) = *off;
+   SflClr = *off;
 end-proc;
 
 dcl-proc displayScreen;
    if rowCount > 0;
-      indicators(31) = *on;
-      indicators(69) = *off;
+      SflDsp = *on;
    else;
-      indicators(31) = *off;
-      indicators(69) = *on;
+      SflDsp = *off;
    endif;
 
-   indicators(32) = *on;
-   indicators(33) = *off;
+   SflDspCtl = *on;
+   SflEnd = *off;
    write CMD01;
    exfmt CTL01;
 end-proc;
@@ -155,6 +163,9 @@ dcl-proc loadForecast;
    dcl-s i          int(10);
    dcl-s hourIndex  int(10);
    dcl-ds response likeds(weatherResponse_t);
+   dcl-s hour        int(10);
+   dcl-s hour12 packed(2:0);
+   dcl-s period char(2);
 
    rowsLoaded = 0;
    startIndex = 0;
@@ -198,9 +209,22 @@ dcl-proc loadForecast;
       return *off;
    endif;
 
-   for i = 0 to 2;
+   for i = 0 to 7;
       hourIndex = startIndex + i;
-      HOUR = %int(%subst(response.hourly.time(hourIndex): 12: 2));
+      hour = %int(%subst(response.hourly.time(hourIndex): 12: 2));
+      if hour <= 12;
+         hour12 = hour;
+         if hour12 = 0;
+            hour12 = 12;
+         endif;
+         period = 'AM';
+      else;
+         hour12 = hour - 12;
+         period = 'PM';
+      endif;
+
+      AMPM = %editc(hour12: 'Z') + ' ' + period;
+
       TEMP = response.hourly.temperature_2m(hourIndex);
       HUMIDITY = %char(response.hourly.relative_humidity_2m(hourIndex)) + '%';
       sflRrn = sflRrn + 1;
